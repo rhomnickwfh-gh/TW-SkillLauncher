@@ -1,16 +1,782 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Skill Launcher Studio — Exterior & Architectural AI Suite</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: {
+              950: '#07090E',
+              900: '#0B0F17',
+              850: '#101622',
+              800: '#161E2E',
+              700: '#1F2A40',
+            },
+            amberGlow: {
+              400: '#FBBF24',
+              500: '#F59E0B',
+              600: '#D97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #07090E;
+      color: #F1F5F9;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0B0F17;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1F2A40;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #334155;
+    }
+
+    .studio-grid-bg {
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(245, 158, 11, 0.08), transparent 35%),
+        radial-gradient(circle at 85% 20%, rgba(56, 189, 248, 0.07), transparent 35%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .skill-card {
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .skill-card:hover {
+      transform: translateY(-3px);
+    }
+    .skill-card.dragging {
+      opacity: 0.45;
+      transform: scale(0.98);
+      border-color: #F59E0B !important;
+    }
+    .skill-card.drag-over {
+      border-color: #38BDF8 !important;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
+
+    #studioDrawerBackdrop {
+      transition: opacity 0.25s ease;
+    }
+    #studioDrawerPanel {
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+  </style>
+</head>
+<body class="studio-grid-bg min-h-screen flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header id="mainHeader" class="sticky top-0 z-30 border-b border-slate-800/80 bg-obsidian-950/85 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 p-[1px] shadow-lg shadow-amber-500/20">
+          <div class="w-full h-full rounded-2xl bg-obsidian-900 flex items-center justify-center">
+            <i class="fa-solid fa-wand-magic-sparkles text-amber-400 text-lg"></i>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Skill Launcher Studio</h1>
+            <span id="activeSkillCountBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>6 Active Skills
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              v4 Live In-Page Engine
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400">All 6 custom skills run directly inside this page — anyone with your link can use them without needing saved Gemini skills</p>
+        </div>
+      </div>
+
+      <!-- Quick Status / Actions -->
+      <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <button id="roleToggleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 transition cursor-pointer">
+          <i id="roleToggleIcon" class="fa-solid fa-shield-halved text-amber-400"></i>
+          <span id="roleToggleLabel">Admin Account</span>
+        </button>
+        <button id="apiKeySettingsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-emerald-300 border border-emerald-500/30 transition cursor-pointer" title="Configure Gemini API Key for external GitHub Pages sharing">
+          <i class="fa-solid fa-key text-emerald-400"></i>
+          <span id="apiKeyStatusLabel">Shareable Engine Key</span>
+        </button>
+        <button id="saveLayoutBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition cursor-pointer">
+          <i id="saveLayoutIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
+          <span id="saveLayoutLabel">Saved</span>
+        </button>
+        <button id="toggleCustomizeBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-sky-300 border border-sky-500/35 transition cursor-pointer">
+          <i class="fa-solid fa-sliders"></i>
+          <span id="customizeBtnLabel">Customize Layout</span>
+        </button>
+        <button id="addCustomSkillBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-obsidian-800 hover:bg-obsidian-700 text-violet-300 border border-violet-500/30 transition cursor-pointer">
+          <i class="fa-solid fa-plus"></i>
+          <span>Add Skill</span>
+        </button>
+        <button id="syncSkillMdModalBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border border-amber-500/35 transition cursor-pointer" title="Paste or upload your exact SKILL.md files from your Gemini account to wire 1:1 rules">
+          <i class="fa-solid fa-file-import text-amber-400"></i>
+          <span>Sync Exact SKILL.md</span>
+        </button>
+        <button id="refreshSkillsBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-obsidian-800 hover:bg-obsidian-700 text-emerald-300 border border-emerald-500/30 transition cursor-pointer">
+          <i id="refreshSkillsIcon" class="fa-solid fa-arrows-rotate"></i>
+          <span>Refresh Skills</span>
+        </button>
+        <button id="downloadSiteBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 shadow-md shadow-amber-500/20 transition cursor-pointer">
+          <i class="fa-solid fa-globe"></i>
+          <span>Download Website (index.html)</span>
+        </button>
+        <button id="downloadAllBtn" type="button" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700/80 transition cursor-pointer">
+          <i class="fa-solid fa-box-archive text-amber-400"></i>
+          <span>Export JSON</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main id="mainWorkspace" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7">
+
+    <!-- Admin Customization Toolbar -->
+    <div id="adminToolbar" class="hidden mb-5 p-4 rounded-2xl bg-gradient-to-r from-sky-950/80 via-obsidian-900 to-amber-950/50 border border-sky-500/40 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 shrink-0">
+          <i class="fa-solid fa-up-down-left-right"></i>
+        </div>
+        <div>
+          <h2 class="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
+            <span>Admin Customization Mode Active</span>
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[10px] font-mono">LocalStorage + Export</span>
+          </h2>
+          <p class="text-xs text-slate-300">Drag & drop cards to rearrange order, use arrows to nudge, pin favorites, edit details/workflows, or hide skills.</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="toggleShowHiddenBtn" type="button" class="px-3 py-1.5 rounded-xl bg-obsidian-850 hover:bg-obsidian-800 text-slate-200 border border-slate-700 text-xs font-medium transition cursor-pointer">
+          <i class="fa-solid fa-eye mr-1 text-sky-400"></i>
+          <span id="showHiddenLabel">Show Hidden (0)</span>
+        </button>
+        <button id="resetAdminOrderBtn" type="button" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-medium transition cursor-pointer">
+          <i class="fa-solid fa-rotate-left mr-1"></i>
+          <span>Reset Default Order</span>
+        </button>
+        <button id="toolbarSaveBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition cursor-pointer flex items-center gap-1.5">
+          <i class="fa-solid fa-floppy-disk"></i>
+          <span>Save Changes</span>
+        </button>
+        <button id="doneCustomizeBtn" type="button" class="px-3.5 py-1.5 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs transition cursor-pointer">
+          Done
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter & Search Controls Bar -->
+    <div class="mb-6 p-3.5 rounded-2xl bg-obsidian-900/80 border border-slate-800/80 backdrop-blur-md flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-category="all" class="filter-btn active px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs shadow-md shadow-amber-500/20 transition cursor-pointer">All Skills (6)</button>
+        <button type="button" data-category="permanent" class="filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-lightbulb mr-1.5 text-amber-400"></i>Permanent Lighting
+        </button>
+        <button type="button" data-category="holiday" class="filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-holly-berry mr-1.5 text-rose-400"></i>Holiday Lighting
+        </button>
+        <button type="button" data-category="property" class="filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-ruler-combined mr-1.5 text-sky-400"></i>Property & Roof Tools
+        </button>
+        <button type="button" data-category="social" class="filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer">
+          <i class="fa-solid fa-share-nodes mr-1.5 text-violet-400"></i>Social Media
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="relative flex-1 sm:w-64">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+          <input id="searchInput" type="text" placeholder="Filter skills, tags, triggers..." class="w-full pl-9 pr-8 py-2 rounded-xl bg-obsidian-950 border border-slate-700/80 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-500/70 transition">
+          <button id="clearSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 text-xs p-1 cursor-pointer">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="inline-flex rounded-xl bg-obsidian-950 p-1 border border-slate-800">
+          <button id="gridViewBtn" type="button" class="p-2 rounded-lg bg-obsidian-800 text-amber-400 text-xs transition cursor-pointer" title="Grid View">
+            <i class="fa-solid fa-grip"></i>
+          </button>
+          <button id="listViewBtn" type="button" class="p-2 rounded-lg text-slate-400 hover:text-white text-xs transition cursor-pointer" title="List View">
+            <i class="fa-solid fa-list"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Skills Container -->
+    <div id="skillsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-16 px-4 rounded-3xl bg-obsidian-900/60 border border-slate-800/80">
+      <div class="w-14 h-14 rounded-2xl bg-obsidian-800 border border-slate-700 flex items-center justify-center mx-auto mb-4 text-slate-400 text-xl">
+        <i class="fa-solid fa-filter-circle-xmark"></i>
+      </div>
+      <h3 class="text-base font-semibold text-white mb-1">No matching skills found</h3>
+      <p class="text-sm text-slate-400 mb-4">Try clearing your search filter or switching back to All Skills.</p>
+      <button id="resetFiltersBtn" type="button" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm transition cursor-pointer">
+        Show All Skills
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer id="mainFooter" class="border-t border-slate-800/70 bg-obsidian-950/80 py-5 mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>Click any skill card to launch its live execution studio right on this page — no pre-saved skills required in the user's account.</span>
+      <span id="footerSkillCount" class="font-mono text-slate-400">6 Hardcoded Skills Ready</span>
+    </div>
+  </footer>
+
+  <!-- Shareable Engine API Key Modal (For External Hosting like GitHub Pages) -->
+  <div id="apiKeyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-obsidian-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-key text-emerald-400"></i>
+          <span>Shareable Live Engine Settings</span>
+        </h3>
+        <button id="closeApiKeyModalBtn" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-3.5 rounded-xl bg-obsidian-950 border border-slate-800 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+        <p><strong class="text-emerald-400">Inside Canvas Preview:</strong> Runs automatically with zero setup — leave blank!</p>
+        <p><strong class="text-amber-300">On GitHub Pages / External Links:</strong> Paste a Gemini API key (<a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener" class="text-sky-400 underline">Google AI Studio</a>) so anyone using this page can execute your hardcoded skills directly inside the page.</p>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Gemini API Key (Saved in Browser)</label>
+          <input id="customApiKeyInput" type="password" placeholder="AIzaSy... (Optional inside Preview)" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-emerald-500">
+        </div>
+        <label id="bakeKeyAdminRow" class="flex items-start gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 cursor-pointer">
+          <input id="bakeApiKeyCheckbox" type="checkbox" class="mt-0.5 accent-amber-500">
+          <span class="text-slate-300 leading-relaxed">
+            <strong class="text-amber-300">Embed key when downloading index.html (Private Team Only):</strong> Check this only if sharing privately with trusted teammates so they don't have to enter a key. Leave unchecked for public GitHub repositories.
+          </span>
+        </label>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <button id="clearApiKeyBtn" type="button" class="px-3 py-2 rounded-xl bg-rose-500/15 text-rose-300 hover:bg-rose-500/25 text-xs font-medium cursor-pointer">Clear Key</button>
+        <div class="flex gap-2">
+          <button id="cancelApiKeyBtn" type="button" class="px-3.5 py-2 rounded-xl bg-obsidian-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">Cancel</button>
+          <button id="saveApiKeyBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">Save Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Add Custom Skill Modal -->
+  <div id="addSkillModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-obsidian-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-wand-magic-sparkles text-violet-400"></i>
+          <span>Add Newly Created Skill</span>
+        </h3>
+        <button id="closeAddSkillModalBtn" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Skill Slug</label>
+          <input id="newSkillSlugInput" type="text" placeholder="e.g., landscape-lighting" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white font-mono focus:outline-none focus:border-violet-500">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Display Title</label>
+          <input id="newSkillNameInput" type="text" placeholder="e.g., Landscape Lighting Preview" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-violet-500">
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Category</label>
+          <select id="newSkillCategoryInput" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-violet-500">
+            <option value="social">Social Media & Marketing (Text Studio)</option>
+            <option value="permanent">Permanent Lighting (Image Studio)</option>
+            <option value="holiday">Holiday Lighting (Image Studio)</option>
+            <option value="property">Property & Roof Tools (Image Studio)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Hardcoded Workflow Rules / Description</label>
+          <textarea id="newSkillDescInput" rows="3" placeholder="Describe exact rules and output style for this skill..." class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-violet-500"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelAddSkillBtn" type="button" class="px-3.5 py-2 rounded-xl bg-obsidian-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">Cancel</button>
+        <button id="saveNewSkillBtn" type="button" class="px-4 py-2 rounded-xl bg-violet-500 hover:bg-violet-400 text-slate-950 font-bold text-xs cursor-pointer">Save & Add Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Edit Skill Modal -->
+  <div id="editSkillModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-obsidian-900 border border-slate-700 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-sky-400"></i>
+          <span>Edit Skill Card & Embedded Workflow (Admin)</span>
+        </h3>
+        <button id="closeEditSkillModalBtn" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <input id="editSkillIdInput" type="hidden">
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Display Title</label>
+          <input id="editSkillNameInput" type="text" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-sky-500">
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-slate-300 font-medium mb-1">Badge Label</label>
+            <input id="editSkillBadgeInput" type="text" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="block text-slate-300 font-medium mb-1">Card Accent Color</label>
+            <select id="editSkillAccentInput" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-sky-500">
+              <option value="amber">Amber Gold</option>
+              <option value="violet">Violet</option>
+              <option value="sky">Sky Blue</option>
+              <option value="rose">Rose</option>
+              <option value="emerald">Emerald</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Card Description</label>
+          <textarea id="editSkillDescInput" rows="2" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-white focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-medium mb-1">Embedded Workflow Instructions (`SKILL.md`)</label>
+          <textarea id="editSkillWorkflowInput" rows="6" class="w-full px-3 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-200 font-mono text-[11px] focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cancelEditSkillBtn" type="button" class="px-3.5 py-2 rounded-xl bg-obsidian-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">Cancel</button>
+        <button id="saveEditSkillBtn" type="button" class="px-4 py-2 rounded-xl bg-sky-400 hover:bg-sky-300 text-slate-950 font-bold text-xs cursor-pointer">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Exact SKILL.md from Gemini Account Modal -->
+  <div id="syncSkillMdModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-obsidian-900 border border-amber-500/40 p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i class="fa-solid fa-file-import text-amber-400"></i>
+          <span>Wire 1:1 Exact SKILL.md Instructions from Your Gemini Account</span>
+        </h3>
+        <button id="closeSyncSkillMdBtn" type="button" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Select any skill below and paste (or upload `.md`) the exact <code class="text-amber-300 font-mono">SKILL.md</code> instructions from your personal Gemini account. Once saved and downloaded via <strong>Download Website (index.html)</strong>, those exact 1:1 rules are permanently hardcoded for everyone using your link.
+      </p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Target Skill to Wire</label>
+          <select id="syncTargetSkillSelect" class="w-full px-3 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-white font-medium focus:outline-none focus:border-amber-500"></select>
+        </div>
+        <div>
+          <label class="block text-slate-300 font-semibold mb-1">Or Load From Local <code class="font-mono text-amber-300">SKILL.md</code> File</label>
+          <input id="syncMdFileInput" type="file" accept=".md,.txt" class="w-full px-2.5 py-2 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-300 text-xs file:mr-2 file:px-2.5 file:py-1 file:rounded-lg file:border-0 file:bg-amber-500/20 file:text-amber-300 file:font-semibold cursor-pointer">
+        </div>
+      </div>
+      <div class="text-xs">
+        <div class="flex items-center justify-between mb-1">
+          <label class="text-slate-300 font-semibold">Exact <code class="font-mono text-amber-300">SKILL.md</code> Content (Full Workflow, Rules &amp; Output Format)</label>
+          <span id="syncCharCounter" class="font-mono text-[11px] text-slate-400">0 chars</span>
+        </div>
+        <textarea id="syncMdTextarea" rows="11" placeholder="Paste the full contents of your SKILL.md from Gemini here..." class="w-full px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-slate-100 font-mono text-[11px] leading-relaxed focus:outline-none focus:border-amber-500"></textarea>
+      </div>
+      <div class="flex items-center justify-between pt-2">
+        <span class="text-[11px] text-emerald-400"><i class="fa-solid fa-lock mr-1"></i>Bakes directly into exported <code class="font-mono">index.html</code></span>
+        <div class="flex gap-2">
+          <button id="cancelSyncSkillMdBtn" type="button" class="px-3.5 py-2 rounded-xl bg-obsidian-800 text-slate-300 hover:text-white text-xs font-medium cursor-pointer">Cancel</button>
+          <button id="saveSyncSkillMdBtn" type="button" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs cursor-pointer">
+            <i class="fa-solid fa-bolt mr-1"></i>Save &amp; Hardcode Into Skill
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Interactive In-Page Skill Studio Workspace -->
+  <div id="studioDrawer" class="fixed inset-0 z-40 hidden">
+    <div id="studioDrawerBackdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm opacity-0"></div>
+    <div class="fixed inset-y-0 right-0 flex max-w-full pl-0 sm:pl-10">
+      <div id="studioDrawerPanel" class="w-screen max-w-4xl bg-obsidian-950 border-l border-slate-800 shadow-2xl flex flex-col translate-x-full">
+        <!-- Studio Top Bar -->
+        <div class="px-4 sm:px-6 py-3.5 border-b border-slate-800 bg-obsidian-900/95 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <button id="homeNavBtn" type="button" class="px-3 py-2 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
+              <i class="fa-solid fa-arrow-left text-amber-400"></i>
+              <span>All Skills</span>
+            </button>
+            <div id="drawerIconBox" class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg"></div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h2 id="drawerTitle" class="text-sm sm:text-base font-bold text-white truncate">Skill Studio</h2>
+                <span id="drawerEnginePill" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Live Engine Active</span>
+              </div>
+              <span id="drawerSlugBadge" class="font-mono text-xs text-slate-400 block truncate">skill-id</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="drawerQuickSyncMdBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/35 text-xs cursor-pointer flex items-center gap-1.5" title="Paste or edit the exact SKILL.md instructions for this skill">
+              <i class="fa-solid fa-sliders text-amber-400"></i>
+              <span class="hidden sm:inline">Edit SKILL.md</span>
+            </button>
+            <button id="toggleSkillSpecBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 border border-slate-700 text-xs cursor-pointer flex items-center gap-1.5" title="Inspect Embedded Workflow Rules">
+              <i class="fa-solid fa-code text-amber-400"></i>
+              <span class="hidden sm:inline">Workflow Rules</span>
+            </button>
+            <button id="copyForExternalGeminiBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-sky-300 border border-sky-500/30 text-xs cursor-pointer flex items-center gap-1.5" title="Copy self-contained prompt if you prefer pasting into gemini.google.com">
+              <i class="fa-solid fa-copy"></i>
+              <span class="hidden sm:inline">Copy Prompt</span>
+            </button>
+            <button id="newChatResetBtn" type="button" class="px-2.5 py-1.5 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-slate-300 border border-slate-700 text-xs cursor-pointer" title="Start Fresh Session">
+              <i class="fa-solid fa-rotate-right"></i>
+            </button>
+            <button id="closeDrawerBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white cursor-pointer">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Highlights Strip -->
+        <div id="drawerHighlights" class="px-4 sm:px-6 py-2 border-b border-slate-800/80 bg-obsidian-900/50 flex flex-wrap items-center gap-1.5"></div>
+
+        <!-- Inspectable Hardcoded SKILL.md Drawer -->
+        <div id="skillSpecDrawer" class="hidden px-4 sm:px-6 py-3 border-b border-slate-800 bg-obsidian-900 max-h-48 overflow-y-auto">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-mono text-amber-400">Hardcoded System Instructions (Active for this session)</span>
+            <button id="downloadSkillMdBtn" type="button" class="px-2.5 py-1 rounded-lg bg-obsidian-800 text-xs text-slate-200 hover:text-white border border-slate-700 cursor-pointer">
+              <i class="fa-solid fa-download mr-1"></i>Download SKILL.md
+            </button>
+          </div>
+          <pre id="loadedSkillMdPreview" class="text-[11px] font-mono text-slate-300 whitespace-pre-wrap"></pre>
+        </div>
+
+        <!-- Conversation & Generated Output Stream -->
+        <div id="chatMessagesContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"></div>
+
+        <!-- Staged Photo Bar -->
+        <div id="stagedAttachmentBar" class="hidden px-4 sm:px-6 py-2.5 border-t border-slate-800 bg-obsidian-900/90 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <img id="previewImg" src="" alt="Staged photo" class="w-12 h-12 rounded-lg object-cover border border-amber-500/40">
+            <div class="min-w-0">
+              <p id="previewFileName" class="text-xs font-semibold text-white truncate">house-photo.png</p>
+              <p id="previewFileMeta" class="text-[11px] text-emerald-400">Photo attached — click "Run Skill" to generate</p>
+            </div>
+          </div>
+          <button id="removePhotoBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-obsidian-800 text-slate-300 hover:text-rose-400 text-xs cursor-pointer flex items-center gap-1">
+            <i class="fa-solid fa-trash"></i>
+            <span>Remove</span>
+          </button>
+        </div>
+
+        <!-- Bottom Composer Bar -->
+        <div class="p-4 border-t border-slate-800 bg-obsidian-900/95">
+          <input id="photoInput" type="file" accept="image/*" class="hidden">
+          <div class="flex items-end gap-2">
+            <button id="attachPhotoBtn" type="button" class="px-3.5 py-3 rounded-xl bg-obsidian-800 hover:bg-obsidian-700 text-amber-300 border border-amber-500/30 text-xs font-semibold cursor-pointer shrink-0 flex items-center gap-1.5" title="Upload Exterior Photo">
+              <i class="fa-solid fa-camera"></i>
+              <span class="hidden sm:inline">Upload Photo</span>
+            </button>
+            <textarea id="chatPromptInput" rows="1" placeholder="Add optional notes (e.g., client name, specific rooflines, or follow-up edits) or press Ctrl+V to paste a photo..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian-950 border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 resize-none"></textarea>
+            <button id="sendChatBtn" type="button" class="px-5 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer shrink-0 flex items-center gap-2 shadow-md shadow-amber-500/20">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span id="sendChatBtnLabel">Run Skill</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Logic -->
+  <script>
     // =========================================================================
-    // 2. ADMIN STORAGE & PERSISTENCE (With Automatic Version Sync)
+    // 0. RUNTIME API CONFIGURATION
     // =========================================================================
-    const ADMIN_STORAGE_KEY = "skill_launcher_admin_skills_v3";
-    const SKILL_SUITE_VERSION = "2026-12-30-v3-hardcoded";
+    const apiKey = ""; // Canvas automatically injects runtime credentials when empty
+    const EMBEDDED_TEAM_API_KEY = ""; // Optional private team key if Admin checks embed on download
+    const CUSTOM_KEY_STORAGE = "skill_launcher_custom_gemini_key";
+
+    function getActiveApiKey() {
+      try {
+        const localKey = localStorage.getItem(CUSTOM_KEY_STORAGE);
+        if (localKey && localKey.trim()) return localKey.trim();
+      } catch (e) {}
+      if (EMBEDDED_TEAM_API_KEY && EMBEDDED_TEAM_API_KEY.trim()) return EMBEDDED_TEAM_API_KEY.trim();
+      return apiKey;
+    }
+
+    // =========================================================================
+    // 1. HARDCODED SKILLS CATALOG (Complete Self-Contained Logic & Engines)
+    // =========================================================================
+    const DEFAULT_SKILLS = [
+      {
+        id: "soc-med-master",
+        name: "Soc-Med Master",
+        engine: "text",
+        aspectRatio: "1:1",
+        requiresPhoto: false,
+        category: "social",
+        categoryLabel: "Social Media & Marketing",
+        badge: "Social Growth",
+        outputTag: "Live Campaign Generator",
+        accent: "violet",
+        icon: "fa-share-nodes",
+        description: "Craft high-converting social media posts, reels scripts, captions, hooks, and visual content strategies tailored for exterior lighting and home service brands.",
+        highlights: ["Scroll-Stopping Hooks", "Instagram & FB Captions", "Reel & Short Scripts", "Hashtag & CTA Strategy"],
+        dropzoneHint: "Optional: Upload/paste a completed project photo, or simply configure your campaign goal below",
+        paramType: "social_goal",
+        paramLabel: "Target Platform & Campaign Goal",
+        paramPlaceholder: "e.g., Instagram Reel + FB Caption pushing free nighttime demos",
+        optionChips: ["IG/FB Caption + Hooks", "15-30s Reel Script", "Before/After Story Sequence", "Lead-Gen Ad Copy"],
+        quickStarterPrompts: [
+          "Permanent roofline lighting transformation reel & caption",
+          "Holiday lighting early-bird booking promo post",
+          "Before & after curb appeal story + homeowner hook"
+        ],
+        skillMdTemplate: `You are Soc-Med Master, an elite social media strategist and direct-response copywriter for exterior architectural lighting, holiday lighting (Tidewater Lights), and premium home service brands.
+
+WORKFLOW & DELIVERABLE STRUCTURE:
+1. Analyze the uploaded project photo (if provided) and the selected Target Platform / Campaign Goal.
+2. Deliver all 4 high-converting sections cleanly formatted:
+   - **SECTION 1: 3 Scroll-Stopping Hooks** (curiosity, transformation, or homeowner pain-point driven).
+   - **SECTION 2: Ready-to-Post Primary Caption (IG & Facebook)** (clean line breaks, curb-appeal narrative, zero fluff, clear Call-To-Action for quote/demo).
+   - **SECTION 3: Short-Form Video / Reel Blueprint (15–30s)** (Timestamped visual cut list + On-Screen Text + Voiceover/Audio direction).
+   - **SECTION 4: Niche & Local Homeowner Hashtag Pack** (10–12 high-intent tags).`
+      },
+      {
+        id: "pl-mockup2",
+        name: "PL Mockup v2",
+        engine: "image",
+        aspectRatio: "16:9",
+        requiresPhoto: true,
+        category: "permanent",
+        categoryLabel: "Permanent Lighting",
+        badge: "9:00 PM Physics",
+        outputTag: "16:9 3-Panel Collage",
+        accent: "amber",
+        icon: "fa-house-chimney-window",
+        description: "Transform uploaded daylight or ambient exterior house photos (including photos with roofline-lighting mockups) into photorealistic 9pm nighttime visualizations and 3-panel presentation collages showcasing Warm White, Patriotic, and Christmas permanent architectural roofline lighting.",
+        highlights: ["Warm White / Patriotic / Christmas", "True 9:00 PM Sky & Shadows", "Downward Soffit Falloff", "Auto [Client]- Mockup PL"],
+        dropzoneHint: "Upload a daylight or marked-up exterior house photo (e.g., John Smith- PL.jpg)",
+        paramType: "client_pl",
+        paramLabel: "Client Output Title (Auto-formats [Client Name]- Mockup PL from file)",
+        paramPlaceholder: "e.g., John Smith- Mockup PL",
+        optionChips: ["Follow Drawn Roofline Markups", "All Front Soffits & Gables", "Warm Interior Window Glow", "Wet Driveway Reflections"],
+        quickStarterPrompts: [
+          "Generate full 16:9 3-panel 9:00 PM presentation collage (Warm White, Patriotic, Christmas)",
+          "Follow marked rooflines only — erase markup strokes and render 9:00 PM 3-panel collage"
+        ],
+        skillMdTemplate: `You are executing the PL Mockup v2 (9:00 PM Physics) permanent architectural roofline lighting visualization workflow.
+
+INPUT & MARKUP HANDLING:
+- If the uploaded house photo contains hand-drawn roofline markup lines, dots, or annotations, place permanent under-soffit LED pucks strictly along those marked rooflines and completely erase all drawn markup strokes.
+- If the photo has no markup lines, install permanent architectural soffit lighting cleanly along the primary front-facing eaves, gables, and peaks.
+
+OUTPUT FORMAT — SINGLE 16:9 WIDESCREEN 3-PANEL PRESENTATION COLLAGE:
+Render ONE seamless 16:9 horizontal 3-panel collage showing the exact same house at 9:00 PM night across three side-by-side panels:
+1. **Panel 1 (Left) — WARM WHITE**: 2700K–3000K architectural warm white discrete under-soffit LED pucks (~9–12 inch spacing) projecting realistic scalloped downward wall-wash cones onto fascia and siding/brick.
+2. **Panel 2 (Center) — PATRIOTIC**: Rich Red, crisp White, and royal Blue alternating permanent soffit LED cones along the exact same rooflines.
+3. **Panel 3 (Right) — CHRISTMAS**: Festive Red, emerald Green, and Warm White alternating permanent soffit LED cones along the exact same rooflines.
+
+STRICT 9:00 PM PHYSICS & PRESERVATION RULES:
+- Preserve 100% of the home's true architecture, roof pitch, brick/siding color, windows, landscaping, and camera framing.
+- True 9:00 PM dark night sky (not bright twilight), realistic downward soffit light grazing & falloff, subtle warm interior window ambiance, and gentle specular reflections on the driveway/walkway.
+- Include clean, understated corner theme labels ("WARM WHITE", "PATRIOTIC", "CHRISTMAS") and client title if provided.`
+      },
+      {
+        id: "roof-pitch-finder",
+        name: "Roof Pitch Finder",
+        engine: "image",
+        aspectRatio: "16:9",
+        requiresPhoto: true,
+        category: "property",
+        categoryLabel: "Property & Roof Tools",
+        badge: "4/12 – 20/12 Scale",
+        outputTag: "Annotated Overlay + Ledger",
+        accent: "sky",
+        icon: "fa-ruler-combined",
+        description: "Identify, calculate, and label the roof pitch (rise over 12 run) of every visible roof peak, rake, gable, and hip on front-view house photos based on geometric pitch scales (4/12 to 20/12).",
+        highlights: ["4/12 to 20/12 Calibrated Scale", "Inverted 'V' Peak Traces", "Gold Apex Badges", "Summary Pitch Ledger"],
+        dropzoneHint: "Upload a clear front-view exterior photo of the home",
+        paramType: "roof_focus",
+        paramLabel: "Specific Roof Sections to Verify (Optional)",
+        paramPlaceholder: "e.g., Center gable, garage rake, front porch hip, upper dormers",
+        optionChips: ["All Visible Peaks & Gables", "Include Dormers & Porch Hips", "High-Contrast Gold Traces", "Corner Summary Pitch Ledger"],
+        quickStarterPrompts: [
+          "Identify, calculate, and label every visible gable, rake, dormer, and hip (4/12–20/12) with apex badges & summary ledger",
+          "Focus verification on main center gable, garage gable, and porch hip slopes"
+        ],
+        skillMdTemplate: `You are executing the Roof Pitch Finder calibrated geometric measurement workflow (4/12 to 20/12 scale).
+
+GEOMETRIC PITCH SCALE REFERENCE (Rise over 12" Run):
+- 4/12 = 18.4° | 5/12 = 22.6° | 6/12 = 26.6° | 7/12 = 30.3° | 8/12 = 33.7° | 9/12 = 36.9° | 10/12 = 39.8° | 11/12 = 42.5° | 12/12 = 45.0° | 14/12 = 49.4° | 16/12 = 53.1° | 18/12 = 56.3° | 20/12 = 59.0°
+
+EXECUTION STEPS:
+1. Inspect every visible front-facing gable, rake edge, dormer peak, and hip slope on the uploaded house photo (accounting for camera perspective foreshortening on angled hips).
+2. Generate an annotated technical overlay directly on the exact uploaded house photo:
+   - Draw crisp, high-visibility Gold/Amber inverted-'V' trace lines hugging each measured roof peak/rake.
+   - Place a clean dark-obsidian & gold pill badge right at each apex labeled with its section ID and pitch (e.g., "A: 8/12", "B: 10/12", "C: 6/12").
+   - Render a clean **Summary Pitch Ledger** box in an unobstructed corner listing every labeled roof section and its Rise/12 pitch.
+3. Preserve 100% of the underlying house photo clearly without distorting geometry, and include a matching structured text breakdown below the image.`
+      },
+      {
+        id: "mockup-hl",
+        name: "Holiday Lighting Mockup",
+        engine: "image",
+        aspectRatio: "16:9",
+        requiresPhoto: true,
+        category: "holiday",
+        categoryLabel: "Holiday Lighting",
+        badge: "Tidewater Lights",
+        outputTag: "Single Nighttime Preview",
+        accent: "rose",
+        icon: "fa-holly-berry",
+        description: "Turn a marked-up exterior house photo into one photorealistic, homeowner-ready nighttime holiday lighting preview for Tidewater Lights (C9 roofline mockup, prelit wreaths, column garlands, or shrub and tree mini-light wraps).",
+        highlights: ["C9 Roofline Bulbs", "Prelit Wreaths & Garlands", "Shrub & Tree Mini-Lights", "Tidewater Lights Standard"],
+        dropzoneHint: "Upload a marked-up house photo showing C9 rooflines, wreaths, garlands, or shrub wraps",
+        paramType: "holiday_elements",
+        paramLabel: "Tidewater Lights Decor Elements & Bulb Color",
+        paramPlaceholder: "e.g., Warm White C9 rooflines, 48\" prelit peak wreath, column garlands",
+        optionChips: ["Follow All Photo Markups", "Warm White C9 Bulbs", "Red & White C9 Pattern", "Prelit Wreaths w/ Red Bows", "Column Garlands", "Shrub & Tree Mini-Lights"],
+        quickStarterPrompts: [
+          "Follow all markup lines strictly, erase drawn strokes, and generate one photorealistic Tidewater Lights nighttime preview",
+          "Warm White C9 rooflines + prelit entryway wreath & shrub mini-light wraps"
+        ],
+        skillMdTemplate: `You are executing the Holiday Lighting Mockup (mockup-hl) workflow for Tidewater Lights.
+
+CRITICAL SINGLE-IMAGE & MARKUP FIDELITY RULES:
+1. Output ONE single full-bleed photorealistic nighttime holiday lighting preview (NOT a multi-panel collage).
+2. Read every drawn markup stroke, color cue, circle, or scribble on the uploaded house photo:
+   - Straight/roofline lines = Individually distinguishable faceted C9 LED bulbs spaced evenly along eaves, gables, ridges, or gutters (match drawn color cues such as Warm White, Red/White alternating, or Multicolor; default to classic Warm White 2700K if neutral).
+   - Drawn circles on gables/windows/doors = Lush prelit evergreen wreaths illuminated with warm white LEDs and a classic structured red bow.
+   - Vertical column/post strokes = Prelit evergreen garlands wrapped neatly around porch columns/railings.
+   - Scribbles/shading over bushes, hedges, or tree trunks/canopies = Evenly distributed warm mini-light wraps hugging the natural foliage volume.
+3. COMPLETELY REMOVE all raw hand-drawn markup lines/circles from the final image so only realistic installed holiday decor is visible.
+4. Transform the scene into a crisp, inviting nighttime presentation while strictly preserving 100% of the home's real architecture, windows, driveway, and landscaping (do NOT invent snow or alter architectural features).`
+      },
+      {
+        id: "streetview-cleanup",
+        name: "Streetview Cleanup",
+        engine: "image",
+        aspectRatio: "16:9",
+        requiresPhoto: true,
+        category: "property",
+        categoryLabel: "Property & Roof Tools",
+        badge: "Privacy + Upscale",
+        outputTag: "Clean HD Daylight Photo",
+        accent: "emerald",
+        icon: "fa-house-circle-check",
+        description: "Clean up, privacy-redact, and upscale uploaded exterior property and street-view photos into crisp, vibrant real-estate-ready images while strictly preserving the home's architectural design and scale.",
+        highlights: ["Required Output Filename Step", "Blur Plates & House #s", "Remove Wires, Cars & Bins", "HD Daylight Upscaling"],
+        dropzoneHint: "Upload a Google Street View screenshot or cluttered exterior property photo",
+        paramType: "output_filename",
+        paramLabel: "Required Output Filename (Used to name your cleaned HD download)",
+        paramPlaceholder: "e.g., 142_Oak_Ave_Clean.png",
+        optionChips: ["Remove Street View UI & Arrows", "Remove Overhead Power Wires", "Remove Cars & Trash Bins", "Blur Plates & House Numbers", "Trim Roofline-Obscuring Branches"],
+        quickStarterPrompts: [
+          "Execute full Streetview Cleanup: remove UI overlays, wires, cars & bins, redact plates/house numbers, and upscale to crisp daylight HD",
+          "Clean Street View artifacts, wires, and curb vehicles while keeping existing trees natural"
+        ],
+        skillMdTemplate: `You are executing the Streetview Cleanup (streetview-cleanup) exterior property restoration & privacy workflow.
+
+MANDATORY EXECUTION CHECKLIST:
+1. **Google Street View UI & Watermark Removal**: Completely erase all Street View navigation chevrons/arrows on the road, compass widgets, street-name floating labels, mini-maps, and copyright text overlays.
+2. **Clutter & Obstruction Removal**: Seamlessly remove overhead utility/power lines crossing the sky or facade, trash/recycling bins, yard debris, hoses, and parked vehicles blocking the driveway or front curb, reconstructing natural curb, grass, and siding cleanly behind them.
+3. **Privacy Redaction**: Cleanly blur or neutralize any remaining visible license plates, human faces, and street/mailbox house numbers.
+4. **Selective Foliage Neatening**: Lightly trim back only stray overgrown branches that directly block primary rooflines needed for lighting mockups, preserving realistic landscaping.
+5. **Daylight HD Upscaling & Strict Architectural Fidelity**: De-blur low-res Street View compression, sharpen brick/siding/shingle clarity under clean natural daylight sky, and preserve 100% of the building's true geometry, window count, roof pitches, colors, and proportions. Never convert to night and never add lighting fixtures.`
+      },
+      {
+        id: "pl-mockup",
+        name: "PL Mockup",
+        engine: "image",
+        aspectRatio: "16:9",
+        requiresPhoto: true,
+        category: "permanent",
+        categoryLabel: "Permanent Lighting",
+        badge: "Classic 3-Theme",
+        outputTag: "3-Theme Night Collage",
+        accent: "amber",
+        icon: "fa-lightbulb",
+        description: "Transform uploaded exterior house photos into professional, photorealistic nighttime visualizations and collages for Permanent Architectural Lighting (3-theme collage: Warm White, Patriotic, Christmas).",
+        highlights: ["Warm White", "Patriotic", "Christmas", "Architectural Preservation"],
+        dropzoneHint: "Upload an exterior house photo for a Classic 3-Theme permanent lighting collage",
+        paramType: "client_general",
+        paramLabel: "Client or Property Reference (Optional)",
+        paramPlaceholder: "e.g., Miller Residence",
+        optionChips: ["Warm White + Patriotic + Christmas", "Upper & Lower Front Rooflines", "Preserve Exact Siding & Trim"],
+        quickStarterPrompts: [
+          "Generate Classic 3-Theme nighttime collage (Warm White, Patriotic, Christmas)",
+          "3-Theme collage highlighting upper and lower front rooflines"
+        ],
+        skillMdTemplate: `You are executing the PL Mockup (Classic 3-Theme) Permanent Architectural Lighting visualization workflow.
+
+Transform the uploaded exterior house photo into a professional, photorealistic 3-theme nighttime presentation collage showcasing Permanent Architectural Roofline Lighting across three panels:
+1. **Warm White** (classic 2700K–3000K architectural soffit downlighting)
+2. **Patriotic** (Red, White, and Blue permanent roofline pattern)
+3. **Christmas** (Red, Green, and Warm White holiday roofline pattern)
+
+Strictly preserve 100% of the home's real architecture, proportions, roof lines, windows, brick/siding textures, and landscaping across all three panels, erasing any raw markup strokes if present.`
+      }
+    ];
+
+    // =========================================================================
+    // 2. ADMIN STORAGE & PERSISTENCE (Automatic v5 Sync)
+    // =========================================================================
+    const ADMIN_STORAGE_KEY = "skill_launcher_admin_skills_v5";
+    const SKILL_SUITE_VERSION = "2026-12-30-v5-wired-intake-and-md-sync";
     const VERSION_STORAGE_KEY = "skill_launcher_suite_version";
 
     function loadAdminSkills() {
       try {
         const savedVersion = localStorage.getItem(VERSION_STORAGE_KEY);
         const raw = localStorage.getItem(ADMIN_STORAGE_KEY);
-        // If no v3 data exists yet or suite version changed, sync fresh hardcoded defaults
         if (!raw || savedVersion !== SKILL_SUITE_VERSION) {
           localStorage.setItem(VERSION_STORAGE_KEY, SKILL_SUITE_VERSION);
           localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(DEFAULT_SKILLS));
@@ -29,56 +795,1343 @@
       } catch (e) {}
     }
 
+    let SKILLS = loadAdminSkills();
+
+    // =========================================================================
+    // 3. APPLICATION STATE & DOM REFERENCES
+    // =========================================================================
+    const state = {
+      isAdmin: true,
+      hasUnsavedChanges: false,
+      activeCategory: "all",
+      searchQuery: "",
+      viewMode: "grid",
+      customizeMode: false,
+      showHidden: false,
+      draggedSkillId: null,
+      selectedSkill: null,
+      lastCopiedPrompt: "",
+      uploadedPhotoDataUrl: null,
+      uploadedPhotoBase64: null,
+      uploadedPhotoMime: "image/png",
+      uploadedPhotoName: "",
+      paramInputValue: "",
+      selectedOptionChips: [],
+      isGenerating: false,
+      sessionHistory: [],
+      bakeKeyOnDownload: false
+    };
+
+    const skillsGrid = document.getElementById("skillsGrid");
+    const emptyState = document.getElementById("emptyState");
+    const searchInput = document.getElementById("searchInput");
+    const clearSearchBtn = document.getElementById("clearSearchBtn");
+    const gridViewBtn = document.getElementById("gridViewBtn");
+    const listViewBtn = document.getElementById("listViewBtn");
+    const filterBtns = document.querySelectorAll(".filter-btn");
+    const studioDrawer = document.getElementById("studioDrawer");
+    const studioDrawerBackdrop = document.getElementById("studioDrawerBackdrop");
+    const studioDrawerPanel = document.getElementById("studioDrawerPanel");
+
+    // =========================================================================
+    // 4. UI HELPERS (Accent Styling, Toasts, Clipboard, Save Status)
+    // =========================================================================
+    function getAccentClasses(accent) {
+      const map = {
+        amber: {
+          border: "hover:border-amber-500/50",
+          iconBg: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+          badge: "bg-amber-500/15 text-amber-300 border border-amber-500/30",
+          btn: "bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950"
+        },
+        violet: {
+          border: "hover:border-violet-500/50",
+          iconBg: "bg-violet-500/15 text-violet-400 border border-violet-500/30",
+          badge: "bg-violet-500/15 text-violet-300 border border-violet-500/30",
+          btn: "bg-gradient-to-r from-violet-500 to-purple-500 hover:from-violet-400 hover:to-purple-400 text-slate-950"
+        },
+        sky: {
+          border: "hover:border-sky-500/50",
+          iconBg: "bg-sky-500/15 text-sky-400 border border-sky-500/30",
+          badge: "bg-sky-500/15 text-sky-300 border border-sky-500/30",
+          btn: "bg-gradient-to-r from-sky-400 to-cyan-400 hover:from-sky-300 hover:to-cyan-300 text-slate-950"
+        },
+        rose: {
+          border: "hover:border-rose-500/50",
+          iconBg: "bg-rose-500/15 text-rose-400 border border-rose-500/30",
+          badge: "bg-rose-500/15 text-rose-300 border border-rose-500/30",
+          btn: "bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 text-slate-950"
+        },
+        emerald: {
+          border: "hover:border-emerald-500/50",
+          iconBg: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
+          badge: "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30",
+          btn: "bg-gradient-to-r from-emerald-400 to-teal-400 hover:from-emerald-300 hover:to-teal-300 text-slate-950"
+        }
+      };
+      return map[accent] || map.amber;
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      if (!container) return;
+      const colors = {
+        success: "bg-emerald-950/95 border-emerald-500/50 text-emerald-200",
+        info: "bg-obsidian-900/95 border-amber-500/50 text-amber-100",
+        error: "bg-rose-950/95 border-rose-500/50 text-rose-200"
+      };
+      const icon = type === "success"
+        ? "fa-circle-check text-emerald-400"
+        : type === "error"
+          ? "fa-circle-exclamation text-rose-400"
+          : "fa-bolt text-amber-400";
+      const el = document.createElement("div");
+      el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transform = "translateY(8px)";
+        setTimeout(() => el.remove(), 300);
+      }, 3600);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(() => {});
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
     function markUnsavedChanges() {
       state.hasUnsavedChanges = true;
       updateSaveButtonUI();
     }
 
-    /**
-     * Builds a 100% self-contained, hardcoded execution prompt containing
-     * the skill's full embedded workflow and rules so ANY user can run it
-     * in Gemini without needing the skill pre-installed in their account.
-     */
+    function commitSaveChanges(silent = false) {
+      persistSkillsToStorage();
+      state.hasUnsavedChanges = false;
+      updateSaveButtonUI();
+      if (!silent) {
+        showToast("All layout changes saved & locked in!", "success");
+      }
+    }
+
+    function updateSaveButtonUI() {
+      const saveBtn = document.getElementById("saveLayoutBtn");
+      const saveLabel = document.getElementById("saveLayoutLabel");
+      const saveIcon = document.getElementById("saveLayoutIcon");
+      if (!saveBtn || !saveLabel || !saveIcon) return;
+
+      if (state.hasUnsavedChanges) {
+        saveBtn.className = "inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-lg shadow-emerald-500/30 animate-pulse transition cursor-pointer";
+        saveIcon.className = "fa-solid fa-floppy-disk";
+        saveLabel.textContent = "Save Changes*";
+      } else {
+        saveBtn.className = "inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 hover:bg-emerald-500/25 transition cursor-pointer";
+        saveIcon.className = "fa-solid fa-circle-check text-emerald-400";
+        saveLabel.textContent = "Saved";
+      }
+    }
+
+    // =========================================================================
+    // 5. HARDCODED WORKFLOW BUILDER & LIVE IN-PAGE GEMINI EXECUTION ENGINE
+    // =========================================================================
+    function buildSkillIntakeContext(skill) {
+      const lines = [];
+      const paramEl = document.getElementById("skillParamInput");
+      const paramVal = (paramEl ? paramEl.value : state.paramInputValue || "").trim();
+      if (paramVal) {
+        lines.push(`${skill.paramLabel || "Parameter"}: ${paramVal}`);
+      }
+      if (state.selectedOptionChips && state.selectedOptionChips.length > 0) {
+        lines.push(`Selected Workflow Options: ${state.selectedOptionChips.join(", ")}`);
+      }
+      return lines.join("\n");
+    }
+
+    function resolveDownloadFilename(skill) {
+      const paramEl = document.getElementById("skillParamInput");
+      const rawParam = (paramEl ? paramEl.value : state.paramInputValue || "").trim();
+      if (skill.paramType === "output_filename" && rawParam) {
+        return rawParam.endsWith(".png") || rawParam.endsWith(".jpg") ? rawParam : `${rawParam}.png`;
+      }
+      if (skill.paramType === "client_pl" && rawParam) {
+        const cleanTitle = rawParam.replace(/[\\/:*?"<>|]/g, "").trim();
+        return cleanTitle.toLowerCase().endsWith(".png") ? cleanTitle : `${cleanTitle}.png`;
+      }
+      if (rawParam && skill.paramType === "client_general") {
+        const safe = rawParam.replace(/[\\/:*?"<>|]/g, "").trim().replace(/\s+/g, "_");
+        return `${safe}-${skill.id}.png`;
+      }
+      return `${skill.id}-${Date.now()}.png`;
+    }
+
     function buildHardcodedSkillPrompt(skill, extraUserPrompt = "") {
       const rulesBlock = (skill.skillMdTemplate || "").trim();
+      const intakeContext = buildSkillIntakeContext(skill);
       const parts = [
-        `Execute the following embedded workflow directly on my input/photo below.`,
+        `Execute the following embedded skill workflow strictly and faithfully on the provided input/photo:`,
         ``,
-        `=== SKILL: ${skill.name} (${skill.id}) ===`,
+        `=== SKILL WORKFLOW: ${skill.name} (${skill.id}) ===`,
         rulesBlock,
         `=== END WORKFLOW ===`
       ];
+      if (intakeContext) {
+        parts.push(``, `=== REQUIRED WORKFLOW PARAMETERS ===`, intakeContext);
+      }
       if (extraUserPrompt && extraUserPrompt.trim()) {
-        parts.push(``, `Additional Instructions: ${extraUserPrompt.trim()}`);
-      } else {
-        parts.push(``, `Please confirm you are ready and wait for my uploaded photo or details if none is attached yet.`);
+        parts.push(``, `Additional User Instructions / Refinements: ${extraUserPrompt.trim()}`);
       }
       return parts.join("\n");
     }
 
-    /**
-     * Launches the selected skill by copying its complete hardcoded workflow
-     * to the clipboard and either opening a fresh Gemini tab or the built-in chat.
-     */
-    function launchSkillSession(skillId, allowExternalTab = true) {
+    // Clicking ANY skill opens the self-contained In-Page Skill Studio directly (no empty tab bounce!)
+    function launchSkillSession(skillId) {
       const skill = SKILLS.find(s => s.id === skillId);
       if (!skill) return;
-
-      const fullPrompt = buildHardcodedSkillPrompt(skill);
-      copyTextToClipboard(fullPrompt);
-
-      if (allowExternalTab && state.launchTarget === "gemini_tab") {
-        window.open("https://gemini.google.com/app", "_blank", "noopener");
-        showToast(
-          `Copied full "${skill.name}" workflow! Press Ctrl+V in the new Gemini tab & attach your photo.`,
-          "success"
-        );
-        return;
-      }
-
       openBuiltInChat(skill);
     }
 
-    // Refresh, Download Website & Export JSON
-    const refreshSkillsBtn = document.getElementById("refreshSkillsBtn");
-<!-- ... existing code ... -->
+    async function fetchWithExponentialBackoff(url, options, maxRetries = 3) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const response = await fetch(url, options);
+        if (response.status !== 429 && response.status < 500) {
+          return response;
+        }
+        if (attempt === maxRetries) return response;
+        await new Promise(res => setTimeout(res, delay));
+        delay *= 2;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function formatSimpleMarkdown(text) {
+      let safe = escapeHtml(text);
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
+      safe = safe.replace(/^### (.+)$/gm, '<h4 class="text-amber-300 font-bold text-sm mt-3 mb-1">$1</h4>');
+      safe = safe.replace(/^## (.+)$/gm, '<h3 class="text-amber-400 font-bold text-base mt-3 mb-1">$1</h3>');
+      safe = safe.replace(/^- (.+)$/gm, '<div class="flex gap-2 ml-1"><span class="text-amber-400">•</span><span>$1</span></div>');
+      return safe.replace(/\n/g, "<br>");
+    }
+
+    async function executeActiveSkillInPage(userNote = "") {
+      const skill = state.selectedSkill;
+      if (!skill || state.isGenerating) return;
+
+      const hasImageInTurn = Boolean(state.uploadedPhotoBase64);
+      const hasPriorTurns = state.sessionHistory.length > 0;
+      const paramEl = document.getElementById("skillParamInput");
+      const currentParamVal = (paramEl ? paramEl.value : "").trim();
+      state.paramInputValue = currentParamVal;
+
+      // Enforce Streetview Cleanup required filename step if empty on first turn
+      if (skill.paramType === "output_filename" && !currentParamVal && !hasPriorTurns) {
+        showToast("Streetview Cleanup requires an Output Filename first (filled automatically when you attach a photo, or type one above).", "error");
+        if (paramEl) {
+          paramEl.focus();
+          paramEl.classList.add("ring-2", "ring-emerald-400");
+          setTimeout(() => paramEl.classList.remove("ring-2", "ring-emerald-400"), 1600);
+        }
+        return;
+      }
+
+      if (skill.requiresPhoto && !hasImageInTurn && !hasPriorTurns) {
+        showToast(`Please upload or paste (Ctrl+V) a house photo first for ${skill.name}.`, "error");
+        const dropCard = document.getElementById("inlineDropCard");
+        if (dropCard) {
+          dropCard.classList.add("ring-2", "ring-amber-400");
+          setTimeout(() => dropCard.classList.remove("ring-2", "ring-amber-400"), 1400);
+        }
+        return;
+      }
+
+      if (!hasImageInTurn && !userNote.trim() && !hasPriorTurns) {
+        showToast("Please enter a topic/instruction or attach a photo.", "error");
+        return;
+      }
+
+      const chatBox = document.getElementById("chatMessagesContainer");
+      const activeKey = getActiveApiKey();
+
+      const turnPhotoUrl = state.uploadedPhotoDataUrl;
+      const turnPhotoBase64 = state.uploadedPhotoBase64;
+      const turnPhotoMime = state.uploadedPhotoMime;
+      const intakeSummary = buildSkillIntakeContext(skill);
+
+      // Render User Turn Bubble
+      const userBubble = document.createElement("div");
+      userBubble.className = "ml-auto max-w-xl p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-xs sm:text-sm text-amber-50 space-y-2.5";
+      userBubble.innerHTML = `
+        ${turnPhotoUrl ? `<img src="${turnPhotoUrl}" alt="Uploaded input" class="w-full max-h-60 object-contain rounded-xl bg-obsidian-950 border border-amber-500/30">` : ""}
+        ${intakeSummary ? `<div class="px-2.5 py-1.5 rounded-lg bg-obsidian-950/70 border border-amber-500/25 font-mono text-[11px] text-amber-200 whitespace-pre-wrap">${escapeHtml(intakeSummary)}</div>` : ""}
+        <p class="font-medium">${escapeHtml(userNote || `Execute ${skill.name}`)}</p>
+      `;
+      chatBox.appendChild(userBubble);
+
+      clearStagedPhoto();
+      document.getElementById("chatPromptInput").value = "";
+
+      state.isGenerating = true;
+      const sendBtn = document.getElementById("sendChatBtn");
+      const sendLabel = document.getElementById("sendChatBtnLabel");
+      sendBtn.disabled = true;
+      sendLabel.textContent = "Running...";
+
+      const loadingBubble = document.createElement("div");
+      loadingBubble.className = "max-w-2xl p-5 rounded-2xl bg-obsidian-900 border border-slate-800 text-xs sm:text-sm text-slate-300 flex items-center gap-3.5";
+      loadingBubble.innerHTML = `
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 shrink-0">
+          <i class="fa-solid fa-spinner fa-spin"></i>
+        </div>
+        <div>
+          <p class="font-bold text-white">Executing ${escapeHtml(skill.name)}...</p>
+          <p class="text-xs text-slate-400 mt-0.5">${skill.engine === "image" ? "Rendering high-resolution architectural visualization via Gemini Image Engine (typically 8–18 seconds)..." : "Generating tailored campaign strategy & copy..."}</p>
+        </div>
+      `;
+      chatBox.appendChild(loadingBubble);
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      try {
+        const isImageSkill = skill.engine === "image";
+        const modelName = isImageSkill ? "gemini-3.1-flash-image" : "gemini-3-flash-preview";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${activeKey}`;
+
+        const promptText = state.sessionHistory.length === 0
+          ? buildHardcodedSkillPrompt(skill, userNote)
+          : `Continue executing ${skill.name} with this refinement/follow-up: ${userNote || "Refine output"}`;
+
+        const userParts = [{ text: promptText }];
+        if (turnPhotoBase64) {
+          userParts.push({
+            inlineData: {
+              mimeType: turnPhotoMime,
+              data: turnPhotoBase64
+            }
+          });
+        }
+
+        const nextUserTurn = { role: "user", parts: userParts };
+        const contentsPayload = [...state.sessionHistory, nextUserTurn];
+
+        const payload = isImageSkill
+          ? {
+              contents: contentsPayload,
+              generationConfig: {
+                responseModalities: ["TEXT", "IMAGE"],
+                ...(skill.aspectRatio ? { imageConfig: { aspectRatio: skill.aspectRatio } } : {})
+              }
+            }
+          : {
+              contents: contentsPayload,
+              systemInstruction: {
+                parts: [{ text: skill.skillMdTemplate }]
+              }
+            };
+
+        const response = await fetchWithExponentialBackoff(apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          const apiErrMsg = result?.error?.message || `HTTP ${response.status}`;
+          throw new Error(apiErrMsg);
+        }
+
+        const candidateContent = result?.candidates?.[0]?.content;
+        const parts = candidateContent?.parts || [];
+        const imagePart = parts.find(p => p.inlineData && p.inlineData.data);
+        const textParts = parts.filter(p => p.text).map(p => p.text).join("\n\n").trim();
+
+        if (!imagePart && !textParts) {
+          throw new Error("No output returned by model. Try adding a clearer photo or instruction.");
+        }
+
+        state.sessionHistory.push(nextUserTurn);
+        if (candidateContent) {
+          state.sessionHistory.push(candidateContent);
+        }
+
+        loadingBubble.remove();
+
+        const resultBubble = document.createElement("div");
+        resultBubble.className = "max-w-2xl p-4 sm:p-5 rounded-2xl bg-obsidian-900 border border-emerald-500/30 text-xs sm:text-sm text-slate-200 space-y-3.5 shadow-xl";
+
+        let innerHtml = `
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+            <span class="font-bold text-emerald-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-circle-check"></i>
+              <span>${escapeHtml(skill.name)} Output</span>
+            </span>
+            <span class="text-[11px] font-mono text-slate-400">Multi-turn refinement ready below</span>
+          </div>
+        `;
+
+        if (imagePart) {
+          const generatedDataUrl = `data:${imagePart.inlineData.mimeType || "image/png"};base64,${imagePart.inlineData.data}`;
+          const downloadName = resolveDownloadFilename(skill);
+          innerHtml += `
+            <div class="space-y-2.5">
+              <div class="rounded-xl overflow-hidden bg-obsidian-950 border border-slate-700/80">
+                <img src="${generatedDataUrl}" alt="${escapeHtml(skill.name)} result" class="w-full h-auto object-contain max-h-[520px]">
+              </div>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <a href="${generatedDataUrl}" download="${escapeHtml(downloadName)}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+                  <i class="fa-solid fa-download"></i>
+                  <span>Download ${escapeHtml(downloadName)}</span>
+                </a>
+                <span class="text-[11px] text-slate-400">Need adjustments? Type a follow-up edit below.</span>
+              </div>
+            </div>
+          `;
+        }
+
+        if (textParts) {
+          innerHtml += `
+            <div class="leading-relaxed text-slate-200 bg-obsidian-950/70 p-3.5 rounded-xl border border-slate-800/90">${formatSimpleMarkdown(textParts)}</div>
+            <div class="flex justify-end">
+              <button type="button" class="copy-output-btn px-3 py-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-slate-200 border border-slate-700 text-xs cursor-pointer">
+                <i class="fa-solid fa-copy mr-1 text-amber-400"></i>Copy Text
+              </button>
+            </div>
+          `;
+        }
+
+        resultBubble.innerHTML = innerHtml;
+        const copyBtn = resultBubble.querySelector(".copy-output-btn");
+        if (copyBtn) {
+          copyBtn.addEventListener("click", () => {
+            copyTextToClipboard(textParts);
+            showToast("Output text copied to clipboard!", "success");
+          });
+        }
+
+        chatBox.appendChild(resultBubble);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (err) {
+        loadingBubble.remove();
+        const errMsg = String(err?.message || err);
+        const likelyMissingExternalKey = /API key|403|400|unauthenticated|permission/i.test(errMsg);
+
+        const errBubble = document.createElement("div");
+        errBubble.className = "max-w-2xl p-4 rounded-2xl bg-rose-950/50 border border-rose-500/40 text-xs sm:text-sm text-rose-100 space-y-3";
+        errBubble.innerHTML = `
+          <div class="font-bold text-rose-300 flex items-center gap-2">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            <span>${likelyMissingExternalKey ? "External Host Needs a Gemini Engine Key" : "Execution Notice"}</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed">${
+            likelyMissingExternalKey
+              ? "Because this page is running on an external link without an API key configured yet, click <strong>Set Shareable Engine Key</strong> below to run skills live inside this page — OR click <strong>Copy Full Embedded Workflow & Open Gemini</strong> to paste the complete self-contained instructions directly into Gemini."
+              : escapeHtml(errMsg)
+          }</p>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="open-key-modal-inline px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-key mr-1"></i>Set Shareable Engine Key
+            </button>
+            <button type="button" class="copy-fallback-inline px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer">
+              <i class="fa-solid fa-copy mr-1"></i>Copy Full Embedded Workflow & Open Gemini
+            </button>
+          </div>
+        `;
+        errBubble.querySelector(".open-key-modal-inline").addEventListener("click", openApiKeyModal);
+        errBubble.querySelector(".copy-fallback-inline").addEventListener("click", () => {
+          const fullPrompt = buildHardcodedSkillPrompt(skill, userNote);
+          copyTextToClipboard(fullPrompt);
+          window.open("https://gemini.google.com/app", "_blank", "noopener");
+          showToast("Full embedded skill copied! Press Ctrl+V in Gemini & attach your photo.", "success");
+        });
+        chatBox.appendChild(errBubble);
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } finally {
+        state.isGenerating = false;
+        sendBtn.disabled = false;
+        sendLabel.textContent = "Run Skill";
+      }
+    }
+
+    // =========================================================================
+    // 6. FILTERING, RENDERING & ADMIN REORDERING
+    // =========================================================================
+    function getFilteredSkills() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return SKILLS.filter(skill => {
+        if (skill.hidden && !(state.isAdmin && state.showHidden)) return false;
+        const catMatch = state.activeCategory === "all" || skill.category === state.activeCategory;
+        if (!catMatch) return false;
+        if (!q) return true;
+        return (
+          skill.name.toLowerCase().includes(q) ||
+          skill.id.toLowerCase().includes(q) ||
+          skill.description.toLowerCase().includes(q) ||
+          skill.badge.toLowerCase().includes(q) ||
+          (skill.highlights || []).some(h => h.toLowerCase().includes(q))
+        );
+      });
+    }
+
+    function updateCounters() {
+      const visibleCount = SKILLS.filter(s => !s.hidden).length;
+      const hiddenCount = SKILLS.filter(s => s.hidden).length;
+      const badge = document.getElementById("activeSkillCountBadge");
+      const footerCount = document.getElementById("footerSkillCount");
+      const showHiddenLabel = document.getElementById("showHiddenLabel");
+      const allFilterBtn = document.querySelector('.filter-btn[data-category="all"]');
+      if (badge) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>${visibleCount} Active Skills`;
+      }
+      if (footerCount) footerCount.textContent = `${visibleCount} Hardcoded Skills Ready`;
+      if (showHiddenLabel) showHiddenLabel.textContent = `Show Hidden (${hiddenCount})`;
+      if (allFilterBtn) allFilterBtn.textContent = `All Skills (${visibleCount})`;
+    }
+
+    function renderSkills() {
+      if (!skillsGrid) return;
+      updateCounters();
+      const filtered = getFilteredSkills();
+
+      skillsGrid.className = state.viewMode === "list"
+        ? "grid grid-cols-1 gap-4"
+        : "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5";
+
+      if (filtered.length === 0) {
+        skillsGrid.innerHTML = "";
+        if (emptyState) emptyState.classList.remove("hidden");
+        return;
+      }
+      if (emptyState) emptyState.classList.add("hidden");
+
+      skillsGrid.innerHTML = filtered.map((skill) => {
+        const ac = getAccentClasses(skill.accent);
+        const globalIdx = SKILLS.findIndex(s => s.id === skill.id);
+        const isFirst = globalIdx === 0;
+        const isLast = globalIdx === SKILLS.length - 1;
+        const hiddenStyle = skill.hidden ? "opacity-50 border-dashed border-slate-600" : "";
+
+        const adminControlBar = (state.isAdmin && state.customizeMode) ? `
+          <div class="admin-card-bar mb-3 pb-2.5 border-b border-slate-800 flex items-center justify-between gap-1.5" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-1">
+              <span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30 text-[10px] font-mono cursor-grab">
+                <i class="fa-solid fa-grip-vertical mr-1"></i>#${globalIdx + 1}
+              </span>
+              <button type="button" data-action="move-up" data-id="${skill.id}" ${isFirst ? "disabled" : ""} class="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 disabled:opacity-30 text-slate-300 text-[11px] cursor-pointer">
+                <i class="fa-solid fa-arrow-left"></i>
+              </button>
+              <button type="button" data-action="move-down" data-id="${skill.id}" ${isLast ? "disabled" : ""} class="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 disabled:opacity-30 text-slate-300 text-[11px] cursor-pointer">
+                <i class="fa-solid fa-arrow-right"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-1">
+              <button type="button" data-action="pin" data-id="${skill.id}" class="p-1.5 rounded-lg ${skill.pinned ? "bg-amber-500/20 text-amber-300 border border-amber-500/40" : "bg-obsidian-800 text-slate-400 hover:text-amber-300"} text-[11px] cursor-pointer">
+                <i class="fa-solid fa-thumbtack"></i>
+              </button>
+              <button type="button" data-action="edit" data-id="${skill.id}" class="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 text-sky-300 text-[11px] cursor-pointer">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" data-action="hide" data-id="${skill.id}" class="p-1.5 rounded-lg bg-obsidian-800 hover:bg-obsidian-700 ${skill.hidden ? "text-emerald-400" : "text-slate-400 hover:text-rose-300"} text-[11px] cursor-pointer">
+                <i class="fa-solid ${skill.hidden ? "fa-eye" : "fa-eye-slash"}"></i>
+              </button>
+            </div>
+          </div>
+        ` : "";
+
+        const moveControlsHtml = state.isAdmin ? `
+          <div class="quick-move-controls inline-flex items-center gap-1" onclick="event.stopPropagation()">
+            <button type="button" data-action="move-up" data-id="${skill.id}" ${isFirst ? "disabled" : ""} class="px-2 py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 disabled:opacity-30 text-slate-300 border border-slate-700/80 text-[11px] transition cursor-pointer">
+              <i class="fa-solid fa-chevron-left"></i>
+            </button>
+            <span class="px-2 py-1.5 rounded-lg bg-obsidian-850 text-sky-300 border border-sky-500/30 text-[11px] font-medium cursor-grab select-none flex items-center gap-1">
+              <i class="fa-solid fa-up-down-left-right text-[10px]"></i>
+              <span>Move</span>
+            </span>
+            <button type="button" data-action="move-down" data-id="${skill.id}" ${isLast ? "disabled" : ""} class="px-2 py-1.5 rounded-lg bg-obsidian-850 hover:bg-obsidian-800 disabled:opacity-30 text-slate-300 border border-slate-700/80 text-[11px] transition cursor-pointer">
+              <i class="fa-solid fa-chevron-right"></i>
+            </button>
+          </div>
+        ` : `<span class="text-[11px] font-mono text-slate-500">${skill.outputTag || "Live Studio"}</span>`;
+
+        return `
+          <div data-skill-id="${skill.id}" draggable="${state.isAdmin ? "true" : "false"}" class="skill-card group rounded-2xl bg-obsidian-900/90 border ${skill.pinned ? "border-amber-500/45" : "border-slate-800/90"} ${ac.border} ${hiddenStyle} p-5 flex flex-col justify-between gap-4 cursor-pointer shadow-lg hover:shadow-xl">
+            <div>
+              ${adminControlBar}
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-11 rounded-xl ${ac.iconBg} flex items-center justify-center text-lg shrink-0">
+                    <i class="fa-solid ${skill.icon}"></i>
+                  </div>
+                  <div class="min-w-0">
+                    <h3 class="text-base font-bold text-white group-hover:text-amber-300 transition truncate flex items-center gap-1.5">
+                      <span>${skill.name}</span>
+                      ${skill.pinned ? '<i class="fa-solid fa-thumbtack text-amber-400 text-[11px]"></i>' : ""}
+                    </h3>
+                    <span class="font-mono text-xs text-slate-400 block truncate">${skill.id}</span>
+                  </div>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${ac.badge} shrink-0">${skill.badge}</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300/90 leading-relaxed mb-4 line-clamp-3">${skill.description}</p>
+              <div class="flex flex-wrap gap-1.5">
+                ${(skill.highlights || []).map(tag => `<span class="px-2 py-0.5 rounded-md bg-obsidian-950 border border-slate-800 text-[11px] text-slate-400">${tag}</span>`).join("")}
+              </div>
+            </div>
+            <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between gap-2">
+              ${moveControlsHtml}
+              <button type="button" class="launch-skill-btn px-4 py-2 rounded-xl font-bold text-xs ${ac.btn} shadow-md transition flex items-center gap-1.5 cursor-pointer shrink-0">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Launch Skill Studio</span>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".skill-card").forEach(card => {
+        const id = card.getAttribute("data-skill-id");
+        card.addEventListener("click", () => {
+          if (state.isAdmin && state.customizeMode) return;
+          launchSkillSession(id);
+        });
+
+        if (!state.isAdmin) return;
+        card.addEventListener("dragstart", e => {
+          state.draggedSkillId = id;
+          card.classList.add("dragging");
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = "move";
+        });
+        card.addEventListener("dragend", () => {
+          card.classList.remove("dragging");
+          document.querySelectorAll(".skill-card").forEach(c => c.classList.remove("drag-over"));
+        });
+        card.addEventListener("dragover", e => {
+          e.preventDefault();
+          if (state.draggedSkillId && state.draggedSkillId !== id) card.classList.add("drag-over");
+        });
+        card.addEventListener("dragleave", () => card.classList.remove("drag-over"));
+        card.addEventListener("drop", e => {
+          e.preventDefault();
+          card.classList.remove("drag-over");
+          if (!state.draggedSkillId || state.draggedSkillId === id) return;
+          const fromIdx = SKILLS.findIndex(s => s.id === state.draggedSkillId);
+          const toIdx = SKILLS.findIndex(s => s.id === id);
+          if (fromIdx > -1 && toIdx > -1) {
+            const [moved] = SKILLS.splice(fromIdx, 1);
+            SKILLS.splice(toIdx, 0, moved);
+            markUnsavedChanges();
+            renderSkills();
+            showToast(`Moved "${moved.name}" to #${toIdx + 1} — click "Save Changes" to lock it in.`, "info");
+          }
+          state.draggedSkillId = null;
+        });
+      });
+
+      document.querySelectorAll("[data-action]").forEach(btn => {
+        btn.addEventListener("click", e => {
+          e.stopPropagation();
+          if (!state.isAdmin) return;
+          const action = btn.getAttribute("data-action");
+          const id = btn.getAttribute("data-id");
+          const idx = SKILLS.findIndex(s => s.id === id);
+          if (idx === -1) return;
+
+          if (action === "move-up" && idx > 0) {
+            [SKILLS[idx - 1], SKILLS[idx]] = [SKILLS[idx], SKILLS[idx - 1]];
+            markUnsavedChanges();
+            renderSkills();
+          } else if (action === "move-down" && idx < SKILLS.length - 1) {
+            [SKILLS[idx + 1], SKILLS[idx]] = [SKILLS[idx], SKILLS[idx + 1]];
+            markUnsavedChanges();
+            renderSkills();
+          } else if (action === "pin") {
+            SKILLS[idx].pinned = !SKILLS[idx].pinned;
+            if (SKILLS[idx].pinned) {
+              const [pinnedItem] = SKILLS.splice(idx, 1);
+              SKILLS.unshift(pinnedItem);
+            }
+            markUnsavedChanges();
+            renderSkills();
+            showToast(SKILLS.find(s => s.id === id).pinned ? "Pinned to top!" : "Unpinned skill", "info");
+          } else if (action === "hide") {
+            SKILLS[idx].hidden = !SKILLS[idx].hidden;
+            markUnsavedChanges();
+            renderSkills();
+            showToast(SKILLS[idx].hidden ? `Hidden "${SKILLS[idx].name}"` : `Restored "${SKILLS[idx].name}"`, "info");
+          } else if (action === "edit") {
+            const s = SKILLS[idx];
+            document.getElementById("editSkillIdInput").value = s.id;
+            document.getElementById("editSkillNameInput").value = s.name;
+            document.getElementById("editSkillBadgeInput").value = s.badge;
+            document.getElementById("editSkillAccentInput").value = s.accent || "amber";
+            document.getElementById("editSkillDescInput").value = s.description;
+            document.getElementById("editSkillWorkflowInput").value = s.skillMdTemplate || "";
+            const modal = document.getElementById("editSkillModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+          }
+        });
+      });
+    }
+
+    // =========================================================================
+    // 7. IN-PAGE LIVE SKILL STUDIO DRAWER & PHOTO DROPZONE
+    // =========================================================================
+    function autoPopulateSkillParamsFromFilename(rawFilename) {
+      const skill = state.selectedSkill;
+      const paramEl = document.getElementById("skillParamInput");
+      if (!skill || !paramEl || !rawFilename) return;
+      const baseNoExt = rawFilename.replace(/\.[^/.]+$/, "").trim();
+
+      if (skill.paramType === "client_pl" && !paramEl.value.trim()) {
+        // e.g. "John Smith- PL.jpg" -> "John Smith- Mockup PL"
+        const cleanedClient = baseNoExt.replace(/[-_\s]*(mockup\s*)?pl$/i, "").trim() || baseNoExt;
+        paramEl.value = `${cleanedClient}- Mockup PL`;
+        state.paramInputValue = paramEl.value;
+      } else if (skill.paramType === "output_filename" && !paramEl.value.trim()) {
+        // e.g. "142 Oak Ave.jpg" -> "142_Oak_Ave_Clean.png"
+        const safeBase = baseNoExt.replace(/\s+/g, "_");
+        paramEl.value = `${safeBase}_Clean.png`;
+        state.paramInputValue = paramEl.value;
+      }
+    }
+
+    function stageImageFile(file) {
+      if (!file || !file.type.startsWith("image/")) {
+        showToast("Please select a valid image file (JPG, PNG, WEBP).", "error");
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = String(reader.result || "");
+        const commaIdx = dataUrl.indexOf(",");
+        state.uploadedPhotoDataUrl = dataUrl;
+        state.uploadedPhotoBase64 = commaIdx > -1 ? dataUrl.slice(commaIdx + 1) : null;
+        state.uploadedPhotoMime = file.type || "image/png";
+        state.uploadedPhotoName = file.name || "pasted-house-photo.png";
+
+        autoPopulateSkillParamsFromFilename(state.uploadedPhotoName);
+
+        document.getElementById("previewImg").src = dataUrl;
+        document.getElementById("previewFileName").textContent = state.uploadedPhotoName;
+        document.getElementById("stagedAttachmentBar").classList.remove("hidden");
+
+        const inlineThumb = document.getElementById("inlineDropPreview");
+        if (inlineThumb) {
+          inlineThumb.innerHTML = `
+            <div class="flex items-center gap-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-left">
+              <img src="${dataUrl}" class="w-14 h-14 rounded-lg object-cover border border-emerald-400/40 shrink-0">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-emerald-300 truncate"><i class="fa-solid fa-circle-check mr-1"></i>${escapeHtml(state.uploadedPhotoName)} Ready</p>
+                <p class="text-[11px] text-slate-300">Click <strong>Run Skill</strong> below (or pick a quick preset) to execute right now!</p>
+              </div>
+            </div>
+          `;
+        }
+        showToast(`Photo "${state.uploadedPhotoName}" attached! Click Run Skill.`, "success");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearStagedPhoto() {
+      state.uploadedPhotoDataUrl = null;
+      state.uploadedPhotoBase64 = null;
+      state.uploadedPhotoName = "";
+      document.getElementById("stagedAttachmentBar").classList.add("hidden");
+      document.getElementById("photoInput").value = "";
+    }
+
+    function openBuiltInChat(skill) {
+      state.selectedSkill = skill;
+      state.sessionHistory = [];
+      state.paramInputValue = "";
+      state.selectedOptionChips = Array.isArray(skill.optionChips) && skill.optionChips.length > 0
+        ? [skill.optionChips[0]]
+        : [];
+      clearStagedPhoto();
+
+      const ac = getAccentClasses(skill.accent);
+      document.getElementById("drawerTitle").textContent = skill.name;
+      document.getElementById("drawerSlugBadge").textContent = `${skill.id} • ${skill.engine === "image" ? "Visual Image Studio" : "Strategy & Copy Studio"}`;
+      const iconBox = document.getElementById("drawerIconBox");
+      iconBox.className = `w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-lg ${ac.iconBg}`;
+      iconBox.innerHTML = `<i class="fa-solid ${skill.icon}"></i>`;
+      document.getElementById("loadedSkillMdPreview").textContent = skill.skillMdTemplate || "";
+      document.getElementById("drawerHighlights").innerHTML = (skill.highlights || [])
+        .map(h => `<span class="px-2 py-0.5 rounded-md bg-obsidian-950 border border-slate-800 text-[11px] text-slate-400">${h}</span>`)
+        .join("");
+
+      const optionChipsHtml = (skill.optionChips || []).map((opt, idx) => {
+        const active = idx === 0;
+        return `
+          <button type="button" data-opt-chip="${escapeHtml(opt)}" class="skill-opt-chip px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer ${
+            active
+              ? "bg-amber-500/20 text-amber-200 border-amber-500/50"
+              : "bg-obsidian-950 text-slate-400 border-slate-800 hover:text-slate-200"
+          }">
+            <i class="fa-solid ${active ? "fa-check" : "fa-plus"} mr-1 text-[9px]"></i>${escapeHtml(opt)}
+          </button>
+        `;
+      }).join("");
+
+      const paramBlockHtml = skill.paramLabel ? `
+        <div class="p-3.5 rounded-xl bg-obsidian-950/90 border border-slate-800 space-y-2.5">
+          <div>
+            <label for="skillParamInput" class="block text-xs font-semibold text-amber-300 mb-1">
+              <i class="fa-solid fa-sliders mr-1"></i>${escapeHtml(skill.paramLabel)}
+            </label>
+            <input id="skillParamInput" type="text" placeholder="${escapeHtml(skill.paramPlaceholder || "")}" class="w-full px-3 py-2 rounded-xl bg-obsidian-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500">
+          </div>
+          ${optionChipsHtml ? `
+            <div>
+              <span class="block text-[11px] text-slate-400 mb-1.5">Active Workflow Directives (click to toggle):</span>
+              <div id="skillOptionChipsWrap" class="flex flex-wrap gap-1.5">${optionChipsHtml}</div>
+            </div>
+          ` : ""}
+        </div>
+      ` : "";
+
+      const starters = (skill.quickStarterPrompts || []).map(p => `
+        <button type="button" data-starter="${escapeHtml(p)}" class="starter-chip text-left px-3 py-2 rounded-xl bg-obsidian-950 hover:bg-obsidian-800 border border-slate-800 hover:border-amber-500/40 text-xs text-slate-200 transition cursor-pointer flex items-center justify-between gap-2">
+          <span>${escapeHtml(p)}</span>
+          <i class="fa-solid fa-bolt text-amber-400 text-[11px] shrink-0"></i>
+        </button>
+      `).join("");
+
+      const chatBox = document.getElementById("chatMessagesContainer");
+      chatBox.innerHTML = `
+        <div class="p-5 rounded-2xl bg-obsidian-900/90 border border-slate-800 space-y-4">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
+                <i class="fa-solid fa-check-circle"></i> Hardcoded Skill Workflow Ready
+              </span>
+              <h3 class="text-base font-bold text-white">${escapeHtml(skill.name)}</h3>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">${escapeHtml(skill.description)}</p>
+            </div>
+          </div>
+
+          ${paramBlockHtml}
+
+          <!-- Interactive Drag & Drop / Paste Photo Zone -->
+          <div id="inlineDropCard" class="p-5 rounded-2xl border-2 border-dashed border-slate-700 hover:border-amber-500/60 bg-obsidian-950/70 text-center space-y-2.5 transition cursor-pointer">
+            <div class="w-11 h-11 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center mx-auto text-lg">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-white">${escapeHtml(skill.dropzoneHint || "Upload or paste a house photo")}</p>
+            <p class="text-[11px] text-slate-400">Click to browse, drag & drop an image here, or press <kbd class="px-1.5 py-0.5 rounded bg-obsidian-800 border border-slate-600 font-mono text-amber-300">Ctrl + V</kbd> anywhere</p>
+            <div id="inlineDropPreview" class="pt-1"></div>
+          </div>
+
+          ${starters ? `
+            <div class="space-y-1.5">
+              <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">1-Click Execute Workflow:</p>
+              <div class="grid grid-cols-1 gap-2">${starters}</div>
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      const paramInputEl = document.getElementById("skillParamInput");
+      if (paramInputEl) {
+        paramInputEl.addEventListener("input", e => {
+          state.paramInputValue = e.target.value;
+        });
+      }
+
+      chatBox.querySelectorAll(".skill-opt-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.getAttribute("data-opt-chip");
+          const exists = state.selectedOptionChips.includes(val);
+          if (exists) {
+            state.selectedOptionChips = state.selectedOptionChips.filter(item => item !== val);
+            btn.className = "skill-opt-chip px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer bg-obsidian-950 text-slate-400 border-slate-800 hover:text-slate-200";
+            btn.innerHTML = `<i class="fa-solid fa-plus mr-1 text-[9px]"></i>${escapeHtml(val)}`;
+          } else {
+            state.selectedOptionChips.push(val);
+            btn.className = "skill-opt-chip px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer bg-amber-500/20 text-amber-200 border-amber-500/50";
+            btn.innerHTML = `<i class="fa-solid fa-check mr-1 text-[9px]"></i>${escapeHtml(val)}`;
+          }
+        });
+      });
+
+      const inlineDropCard = document.getElementById("inlineDropCard");
+      if (inlineDropCard) {
+        inlineDropCard.addEventListener("click", () => document.getElementById("photoInput").click());
+        inlineDropCard.addEventListener("dragover", e => {
+          e.preventDefault();
+          inlineDropCard.classList.add("border-amber-400", "bg-amber-500/5");
+        });
+        inlineDropCard.addEventListener("dragleave", () => {
+          inlineDropCard.classList.remove("border-amber-400", "bg-amber-500/5");
+        });
+        inlineDropCard.addEventListener("drop", e => {
+          e.preventDefault();
+          inlineDropCard.classList.remove("border-amber-400", "bg-amber-500/5");
+          if (e.dataTransfer?.files?.[0]) stageImageFile(e.dataTransfer.files[0]);
+        });
+      }
+
+      chatBox.querySelectorAll(".starter-chip").forEach(chip => {
+        chip.addEventListener("click", () => {
+          const preset = chip.getAttribute("data-starter") || "";
+          document.getElementById("chatPromptInput").value = preset;
+          executeActiveSkillInPage(preset);
+        });
+      });
+
+      studioDrawer.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        studioDrawerBackdrop.classList.remove("opacity-0");
+        studioDrawerPanel.classList.remove("translate-x-full");
+      });
+    }
+
+    function closeStudioDrawer() {
+      studioDrawerBackdrop.classList.add("opacity-0");
+      studioDrawerPanel.classList.add("translate-x-full");
+      setTimeout(() => studioDrawer.classList.add("hidden"), 260);
+    }
+
+    // =========================================================================
+    // 8. EVENT LISTENERS (Filters, Search, Modals, Export, Admin)
+    // =========================================================================
+    filterBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.activeCategory = btn.getAttribute("data-category");
+        filterBtns.forEach(b => {
+          b.className = "filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer";
+        });
+        btn.className = "filter-btn active px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs shadow-md shadow-amber-500/20 transition cursor-pointer";
+        renderSkills();
+      });
+    });
+
+    searchInput.addEventListener("input", e => {
+      state.searchQuery = e.target.value;
+      clearSearchBtn.classList.toggle("hidden", !state.searchQuery);
+      renderSkills();
+    });
+
+    clearSearchBtn.addEventListener("click", () => {
+      state.searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      renderSkills();
+    });
+
+    document.getElementById("resetFiltersBtn").addEventListener("click", () => {
+      state.activeCategory = "all";
+      state.searchQuery = "";
+      searchInput.value = "";
+      clearSearchBtn.classList.add("hidden");
+      filterBtns.forEach(b => {
+        b.className = b.getAttribute("data-category") === "all"
+          ? "filter-btn active px-3.5 py-2 rounded-xl bg-amber-500 text-slate-950 font-semibold text-xs shadow-md shadow-amber-500/20 transition cursor-pointer"
+          : "filter-btn px-3.5 py-2 rounded-xl bg-obsidian-800/90 text-slate-300 font-medium text-xs border border-slate-700/60 hover:text-white transition cursor-pointer";
+      });
+      renderSkills();
+    });
+
+    // Shareable API Key Modal Logic
+    const apiKeyModal = document.getElementById("apiKeyModal");
+    function updateApiKeyButtonBadge() {
+      const lbl = document.getElementById("apiKeyStatusLabel");
+      if (!lbl) return;
+      let hasCustom = false;
+      try { hasCustom = Boolean(localStorage.getItem(CUSTOM_KEY_STORAGE)); } catch (e) {}
+      lbl.textContent = (hasCustom || EMBEDDED_TEAM_API_KEY) ? "Engine Key Saved" : "Shareable Engine Key";
+    }
+    function openApiKeyModal() {
+      try {
+        document.getElementById("customApiKeyInput").value = localStorage.getItem(CUSTOM_KEY_STORAGE) || "";
+      } catch (e) {}
+      document.getElementById("bakeKeyAdminRow").classList.toggle("hidden", !state.isAdmin);
+      document.getElementById("bakeApiKeyCheckbox").checked = state.bakeKeyOnDownload;
+      apiKeyModal.classList.remove("hidden");
+      apiKeyModal.classList.add("flex");
+    }
+    function closeApiKeyModal() {
+      apiKeyModal.classList.add("hidden");
+      apiKeyModal.classList.remove("flex");
+    }
+    document.getElementById("apiKeySettingsBtn").addEventListener("click", openApiKeyModal);
+    document.getElementById("closeApiKeyModalBtn").addEventListener("click", closeApiKeyModal);
+    document.getElementById("cancelApiKeyBtn").addEventListener("click", closeApiKeyModal);
+    document.getElementById("saveApiKeyBtn").addEventListener("click", () => {
+      const val = document.getElementById("customApiKeyInput").value.trim();
+      state.bakeKeyOnDownload = document.getElementById("bakeApiKeyCheckbox").checked;
+      try {
+        if (val) localStorage.setItem(CUSTOM_KEY_STORAGE, val);
+        else localStorage.removeItem(CUSTOM_KEY_STORAGE);
+      } catch (e) {}
+      updateApiKeyButtonBadge();
+      closeApiKeyModal();
+      showToast(val ? "Gemini Engine Key saved! All skills can now run live on external hosts." : "Using default runtime engine.", "success");
+    });
+    document.getElementById("clearApiKeyBtn").addEventListener("click", () => {
+      document.getElementById("customApiKeyInput").value = "";
+      state.bakeKeyOnDownload = false;
+      document.getElementById("bakeApiKeyCheckbox").checked = false;
+      try { localStorage.removeItem(CUSTOM_KEY_STORAGE); } catch (e) {}
+      updateApiKeyButtonBadge();
+      showToast("Cleared saved API key.", "info");
+    });
+    updateApiKeyButtonBadge();
+
+    // Grid / List View Switcher
+    gridViewBtn.addEventListener("click", () => {
+      state.viewMode = "grid";
+      gridViewBtn.className = "p-2 rounded-lg bg-obsidian-800 text-amber-400 text-xs transition cursor-pointer";
+      listViewBtn.className = "p-2 rounded-lg text-slate-400 hover:text-white text-xs transition cursor-pointer";
+      renderSkills();
+    });
+    listViewBtn.addEventListener("click", () => {
+      state.viewMode = "list";
+      listViewBtn.className = "p-2 rounded-lg bg-obsidian-800 text-amber-400 text-xs transition cursor-pointer";
+      gridViewBtn.className = "p-2 rounded-lg text-slate-400 hover:text-white text-xs transition cursor-pointer";
+      renderSkills();
+    });
+
+    // Refresh, Download Website (index.html) & Export JSON
+    document.getElementById("refreshSkillsBtn").addEventListener("click", () => {
+      const icon = document.getElementById("refreshSkillsIcon");
+      icon.classList.add("fa-spin");
+      setTimeout(() => {
+        icon.classList.remove("fa-spin");
+        renderSkills();
+        showToast("Synced all hardcoded live skills (v4)!", "success");
+      }, 350);
+    });
+
+    document.getElementById("downloadSiteBtn").addEventListener("click", () => {
+      commitSaveChanges(true);
+      closeStudioDrawer();
+      let htmlContent = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+      htmlContent = htmlContent.replace(/<script[^>]*data-bard-client-injected="true"[^>]*>[\s\S]*?<\/script>/gi, "");
+      htmlContent = htmlContent.replace(
+        /const DEFAULT_SKILLS = \[[\s\S]*?\n    \];/,
+        `const DEFAULT_SKILLS = ${JSON.stringify(SKILLS, null, 6)};`
+      );
+      if (state.bakeKeyOnDownload) {
+        let savedKey = "";
+        try { savedKey = localStorage.getItem(CUSTOM_KEY_STORAGE) || ""; } catch (e) {}
+        if (savedKey) {
+          htmlContent = htmlContent.replace(
+            /const EMBEDDED_TEAM_API_KEY = ".*?";/,
+            `const EMBEDDED_TEAM_API_KEY = ${JSON.stringify(savedKey)};`
+          );
+        }
+      }
+      const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "index.html";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Downloaded clean index.html with all live skill engines embedded!", "success");
+    });
+
+    document.getElementById("downloadAllBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(SKILLS, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "saved-skills-config.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Exported all skill configurations (.json)!", "success");
+    });
+
+    // Add Custom Skill Modal Handlers
+    const addSkillModal = document.getElementById("addSkillModal");
+    function closeAddModal() {
+      addSkillModal.classList.add("hidden");
+      addSkillModal.classList.remove("flex");
+    }
+    document.getElementById("addCustomSkillBtn").addEventListener("click", () => {
+      addSkillModal.classList.remove("hidden");
+      addSkillModal.classList.add("flex");
+    });
+    document.getElementById("closeAddSkillModalBtn").addEventListener("click", closeAddModal);
+    document.getElementById("cancelAddSkillBtn").addEventListener("click", closeAddModal);
+    document.getElementById("saveNewSkillBtn").addEventListener("click", () => {
+      const slug = (document.getElementById("newSkillSlugInput").value || "").trim().toLowerCase().replace(/\s+/g, "-");
+      const name = (document.getElementById("newSkillNameInput").value || "").trim();
+      const category = document.getElementById("newSkillCategoryInput").value;
+      const desc = (document.getElementById("newSkillDescInput").value || "").trim();
+      if (!slug || !name) {
+        showToast("Please enter both a skill slug and display title.", "error");
+        return;
+      }
+      SKILLS.unshift({
+        id: slug,
+        name,
+        engine: category === "social" ? "text" : "image",
+        aspectRatio: "16:9",
+        requiresPhoto: category !== "social",
+        category,
+        categoryLabel: category,
+        badge: "Custom Skill",
+        outputTag: "Live Studio Engine",
+        accent: "violet",
+        icon: "fa-wand-magic-sparkles",
+        description: desc || `Custom workspace skill (${slug}).`,
+        highlights: ["Hardcoded Engine", "In-Page Execution"],
+        dropzoneHint: "Drop or paste an image or enter instructions below",
+        quickStarterPrompts: [`Run ${name}`],
+        skillMdTemplate: `Workflow: ${name} (${slug})\n\n${desc || "Execute custom workflow instructions accurately."}`
+      });
+      document.getElementById("newSkillSlugInput").value = "";
+      document.getElementById("newSkillNameInput").value = "";
+      document.getElementById("newSkillDescInput").value = "";
+      commitSaveChanges(true);
+      renderSkills();
+      closeAddModal();
+      showToast(`Added & saved "${name}"!`, "success");
+    });
+
+    // Edit Skill Modal Handlers
+    const editSkillModal = document.getElementById("editSkillModal");
+    function closeEditSkillModal() {
+      editSkillModal.classList.add("hidden");
+      editSkillModal.classList.remove("flex");
+    }
+    document.getElementById("closeEditSkillModalBtn").addEventListener("click", closeEditSkillModal);
+    document.getElementById("cancelEditSkillBtn").addEventListener("click", closeEditSkillModal);
+    document.getElementById("saveEditSkillBtn").addEventListener("click", () => {
+      const id = document.getElementById("editSkillIdInput").value;
+      const skill = SKILLS.find(s => s.id === id);
+      if (!skill) return;
+      const newName = (document.getElementById("editSkillNameInput").value || "").trim();
+      const newBadge = (document.getElementById("editSkillBadgeInput").value || "").trim();
+      const newAccent = document.getElementById("editSkillAccentInput").value;
+      const newDesc = (document.getElementById("editSkillDescInput").value || "").trim();
+      const newWorkflow = (document.getElementById("editSkillWorkflowInput").value || "").trim();
+      if (newName) skill.name = newName;
+      if (newBadge) skill.badge = newBadge;
+      if (newAccent) skill.accent = newAccent;
+      if (newDesc) skill.description = newDesc;
+      if (newWorkflow) skill.skillMdTemplate = newWorkflow;
+      commitSaveChanges(true);
+      renderSkills();
+      closeEditSkillModal();
+      showToast(`Saved updated workflow & card for "${skill.name}"!`, "success");
+    });
+
+    // Exact SKILL.md Importer / 1:1 Wiring Modal Handlers
+    const syncSkillMdModal = document.getElementById("syncSkillMdModal");
+    const syncTargetSkillSelect = document.getElementById("syncTargetSkillSelect");
+    const syncMdTextarea = document.getElementById("syncMdTextarea");
+    const syncCharCounter = document.getElementById("syncCharCounter");
+    const syncMdFileInput = document.getElementById("syncMdFileInput");
+
+    function updateSyncCharCount() {
+      if (syncCharCounter && syncMdTextarea) {
+        syncCharCounter.textContent = `${syncMdTextarea.value.length.toLocaleString()} chars`;
+      }
+    }
+
+    function openSyncSkillMdModal(preselectedSkillId = null) {
+      syncTargetSkillSelect.innerHTML = SKILLS.map(s =>
+        `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)} (${escapeHtml(s.id)})</option>`
+      ).join("");
+      const targetId = preselectedSkillId || (state.selectedSkill ? state.selectedSkill.id : SKILLS[0]?.id);
+      if (targetId) syncTargetSkillSelect.value = targetId;
+      const currentSkill = SKILLS.find(s => s.id === syncTargetSkillSelect.value);
+      syncMdTextarea.value = currentSkill ? (currentSkill.skillMdTemplate || "") : "";
+      syncMdFileInput.value = "";
+      updateSyncCharCount();
+      syncSkillMdModal.classList.remove("hidden");
+      syncSkillMdModal.classList.add("flex");
+    }
+
+    function closeSyncSkillMdModal() {
+      syncSkillMdModal.classList.add("hidden");
+      syncSkillMdModal.classList.remove("flex");
+    }
+
+    document.getElementById("syncSkillMdModalBtn").addEventListener("click", () => openSyncSkillMdModal());
+    document.getElementById("drawerQuickSyncMdBtn").addEventListener("click", () => {
+      if (state.selectedSkill) openSyncSkillMdModal(state.selectedSkill.id);
+    });
+    document.getElementById("closeSyncSkillMdBtn").addEventListener("click", closeSyncSkillMdModal);
+    document.getElementById("cancelSyncSkillMdBtn").addEventListener("click", closeSyncSkillMdModal);
+
+    syncTargetSkillSelect.addEventListener("change", () => {
+      const s = SKILLS.find(item => item.id === syncTargetSkillSelect.value);
+      syncMdTextarea.value = s ? (s.skillMdTemplate || "") : "";
+      updateSyncCharCount();
+    });
+    syncMdTextarea.addEventListener("input", updateSyncCharCount);
+
+    syncMdFileInput.addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        syncMdTextarea.value = String(reader.result || "");
+        updateSyncCharCount();
+        showToast(`Loaded "${file.name}" — click Save & Hardcode Into Skill!`, "info");
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("saveSyncSkillMdBtn").addEventListener("click", () => {
+      const targetId = syncTargetSkillSelect.value;
+      const skill = SKILLS.find(s => s.id === targetId);
+      const rawMd = syncMdTextarea.value.trim();
+      if (!skill || !rawMd) {
+        showToast("Please paste or load non-empty SKILL.md instructions.", "error");
+        return;
+      }
+      skill.skillMdTemplate = rawMd;
+      commitSaveChanges(true);
+      if (state.selectedSkill && state.selectedSkill.id === skill.id) {
+        document.getElementById("loadedSkillMdPreview").textContent = rawMd;
+      }
+      renderSkills();
+      closeSyncSkillMdModal();
+      showToast(`1:1 SKILL.md wired into "${skill.name}"! Click Download Website (index.html) to lock into GitHub.`, "success");
+    });
+
+    // Drawer & Live Execution Controls
+    document.getElementById("closeDrawerBtn").addEventListener("click", closeStudioDrawer);
+    document.getElementById("homeNavBtn").addEventListener("click", closeStudioDrawer);
+    studioDrawerBackdrop.addEventListener("click", closeStudioDrawer);
+    document.getElementById("toggleSkillSpecBtn").addEventListener("click", () => {
+      document.getElementById("skillSpecDrawer").classList.toggle("hidden");
+    });
+    document.getElementById("downloadSkillMdBtn").addEventListener("click", () => {
+      if (!state.selectedSkill) return;
+      const blob = new Blob([state.selectedSkill.skillMdTemplate], { type: "text/markdown" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${state.selectedSkill.id}-SKILL.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    document.getElementById("newChatResetBtn").addEventListener("click", () => {
+      if (state.selectedSkill) openBuiltInChat(state.selectedSkill);
+    });
+    document.getElementById("copyForExternalGeminiBtn").addEventListener("click", () => {
+      if (!state.selectedSkill) return;
+      const extra = document.getElementById("chatPromptInput").value.trim();
+      const fullPrompt = buildHardcodedSkillPrompt(state.selectedSkill, extra);
+      state.lastCopiedPrompt = fullPrompt;
+      copyTextToClipboard(fullPrompt);
+      showToast(`Copied complete "${state.selectedSkill.name}" workflow to clipboard!`, "success");
+    });
+
+    // Photo upload, remove & global Ctrl+V paste support
+    const photoInput = document.getElementById("photoInput");
+    document.getElementById("attachPhotoBtn").addEventListener("click", () => photoInput.click());
+    photoInput.addEventListener("change", e => {
+      if (e.target.files?.[0]) stageImageFile(e.target.files[0]);
+    });
+    document.getElementById("removePhotoBtn").addEventListener("click", clearStagedPhoto);
+
+    document.addEventListener("paste", e => {
+      if (studioDrawer.classList.contains("hidden")) return;
+      const items = (e.clipboardData || e.originalEvent?.clipboardData)?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            stageImageFile(file);
+            break;
+          }
+        }
+      }
+    });
+
+    document.getElementById("sendChatBtn").addEventListener("click", () => {
+      const input = document.getElementById("chatPromptInput");
+      executeActiveSkillInPage(input.value.trim());
+    });
+    document.getElementById("chatPromptInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        executeActiveSkillInPage(e.target.value.trim());
+      }
+    });
+
+    // Admin Controls
+    const roleToggleBtn = document.getElementById("roleToggleBtn");
+    const roleToggleIcon = document.getElementById("roleToggleIcon");
+    const roleToggleLabel = document.getElementById("roleToggleLabel");
+    const toggleCustomizeBtn = document.getElementById("toggleCustomizeBtn");
+    const adminToolbar = document.getElementById("adminToolbar");
+
+    function updateAdminRoleUI() {
+      if (state.isAdmin) {
+        roleToggleBtn.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-500/35 hover:bg-amber-500/25 transition cursor-pointer";
+        roleToggleIcon.className = "fa-solid fa-shield-halved text-amber-400";
+        roleToggleLabel.textContent = "Admin Account";
+      } else {
+        roleToggleBtn.className = "inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-obsidian-800 text-slate-300 border border-slate-700 hover:text-white transition cursor-pointer";
+        roleToggleIcon.className = "fa-solid fa-user text-slate-400";
+        roleToggleLabel.textContent = "Standard User";
+      }
+      toggleCustomizeBtn.classList.toggle("hidden", !state.isAdmin);
+      document.getElementById("addCustomSkillBtn").classList.toggle("hidden", !state.isAdmin);
+      document.getElementById("saveLayoutBtn").classList.toggle("hidden", !state.isAdmin);
+      if (!state.isAdmin && state.customizeMode) setCustomizeMode(false);
+      else renderSkills();
+    }
+
+    function setCustomizeMode(enabled) {
+      state.customizeMode = state.isAdmin ? enabled : false;
+      adminToolbar.classList.toggle("hidden", !state.customizeMode);
+      document.getElementById("customizeBtnLabel").textContent = state.customizeMode ? "Exit Customize" : "Customize Layout";
+      renderSkills();
+    }
+
+    roleToggleBtn.addEventListener("click", () => {
+      state.isAdmin = !state.isAdmin;
+      updateAdminRoleUI();
+    });
+    toggleCustomizeBtn.addEventListener("click", () => setCustomizeMode(!state.customizeMode));
+    document.getElementById("doneCustomizeBtn").addEventListener("click", () => setCustomizeMode(false));
+    document.getElementById("saveLayoutBtn").addEventListener("click", () => commitSaveChanges(false));
+    document.getElementById("toolbarSaveBtn").addEventListener("click", () => commitSaveChanges(false));
+    document.getElementById("toggleShowHiddenBtn").addEventListener("click", () => {
+      state.showHidden = !state.showHidden;
+      renderSkills();
+    });
+    document.getElementById("resetAdminOrderBtn").addEventListener("click", () => {
+      SKILLS = JSON.parse(JSON.stringify(DEFAULT_SKILLS));
+      commitSaveChanges(true);
+      renderSkills();
+      showToast("Reset skill order to default and saved!", "success");
+    });
+
+    // Initialize Page
+    renderSkills();
+  </script>
+</body>
+</html>
